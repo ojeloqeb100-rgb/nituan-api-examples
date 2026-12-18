@@ -1,6 +1,6 @@
 # Nituan AI API examples
 
-Compare the cost of drafting images before a 4K render, or check whether your API key can see a particular model. Both examples use Node.js 22 or newer with no packages to install.
+Check model access, compare image budgets, trace chat history and catch missing translation fields. The examples use Node.js 22 or newer with no packages to install.
 
 ## When does a 1K draft cost more than going straight to 4K?
 
@@ -49,7 +49,38 @@ For a chat model, the second check is a usable assistant message. For an image m
 
 [Troubleshoot a successful catalog lookup followed by a failed chat request](https://api.nituan.cc/articles/en-model-access?utm_source=github&utm_medium=code&utm_campaign=model-check&utm_content=en-20261217)
 
-Run `node --test examples.test.mjs` for offline checks. The tests use simulated API responses and never need a key.
+## What does one extra turn send back?
+
+Paste this example into a Node.js REPL. Each request has 600 new input tokens, including the fixed instructions. Each earlier question and answer adds another 300 when replayed. Compare the same five turns with full history and with only the last exchange retained.
+
+```js
+const inputs = keep => Array.from({length: 5}, (_, i) => 600 + 300 * Math.min(i, keep))
+for (const keep of [4, 1]) {
+  const turns = inputs(keep)
+  console.log(turns.join(' + '), '=', turns.reduce((a, b) => a + b, 0))
+}
+```
+
+Full history totals 6,000 input tokens; the one-exchange window totals 4,200. The fifth request alone changes from 1,800 to 900. These are illustrative counts, not measured usage. If the first question contained an order number, can your app still answer a reference to it on turn five? Verify that before shortening the window.
+
+[Trace the four-turn baseline and separate input from output costs](https://api.nituan.cc/articles/en-chat-history-cost?utm_source=github&utm_medium=code&utm_campaign=history-window&utm_content=en-20261218)
+
+## Did the translation keep both order references?
+
+For plain templates with simple named fields, compare occurrences. A translator may move a field; silently dropping the second copy changes the message.
+
+```js
+const fields = text => (text.match(/\{[A-Za-z_][A-Za-z0-9_]*\}/g) ?? []).sort().join('|')
+const original = 'Order {id} for {name}. Quote {id} when calling.'
+console.log(fields(original) === fields('{name}, commande {id}. Rappelez le numéro {id}.')) // true
+console.log(fields(original) === fields('{name}, commande {id}. Rappelez le numéro.')) // false
+```
+
+An equal list cannot tell whether the right field appears in the right sentence. This assumes valid, flat templates. For nested ICU messages, use the parser for your message format.
+
+[Check the missing-date example and reject malformed fields before import](https://api.nituan.cc/articles/en-placeholder-check?utm_source=github&utm_medium=code&utm_campaign=placeholder-count&utm_content=en-20261218)
+
+Run `node --test examples.test.mjs` for offline checks of the two standalone scripts. The tests use simulated API responses and never need a key.
 
 Examples and illustrations by Nituan AI, prepared with AI assistance.
 
