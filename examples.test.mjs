@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
+import { readReceipt, runTrial } from './abort-reconcile.mjs'
 import { checkModel } from './model-check.mjs'
 
 function budget(...args) {
@@ -44,4 +45,43 @@ test('failed requests never look like an absent ID or echo the key', async () =>
   }
   const failed = async () => { throw Error('fixture') }
   await assert.rejects(checkModel('model', 'fixture', failed), { message: 'Catalog request failed. Check connectivity and try later.' })
+})
+
+test('each aborted print gets one status check and no second write', async () => {
+  for (const [scenario, state] of [
+    ['printed', 'printed'], ['queued', 'queued'], ['rejected', 'rejected'],
+    ['wrong-id', 'unknown'], ['unavailable', 'unknown']
+  ]) {
+    assert.deepEqual(await runTrial(scenario), {
+      state, requests: ['POST /labels/L7', 'GET /labels/L7']
+    }, scenario)
+  }
+})
+
+test('an absent job ID cannot match a missing or blank receipt ID', async () => {
+  for (const id of [undefined, null, '', '  ', 7]) {
+    let queries = 0
+    const state = await readReceipt('https://example.invalid/labels', id, async () => {
+      queries++
+      return Response.json({ id, state: 'printed' })
+    })
+    assert.equal(state, 'unknown')
+    assert.equal(queries, 0)
+  }
+})
+
+test('only an authoritative receipt for the requested job can confirm printing', async () => {
+  const job = { id: 'L7', state: 'printed' }
+  const read = request => readReceipt('https://example.invalid/labels/L7', job.id, request)
+  for (const response of [
+    Response.json(job, { status: 202 }),
+    Response.json({ state: 'printed' }),
+    Response.json({ ...job, state: 'processing' }),
+    Response.json(null),
+    new Response('{')
+  ]) {
+    assert.equal(await read(async () => response), 'unknown')
+  }
+  const failed = async () => { throw Error('simulated status outage') }
+  assert.equal(await read(failed), 'unknown')
 })

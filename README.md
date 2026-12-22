@@ -1,6 +1,37 @@
 # Nituan AI API examples
 
-Check model access, compare image budgets, trace chat history and catch missing translation fields. The examples use Node.js 22 or newer with no packages to install.
+Reconcile an interrupted tool call, check model access, compare image budgets, trace chat history and catch missing translation fields. The examples use Node.js 22 or newer with no packages to install.
+
+## Did the shipping label print after AbortError?
+
+An AI assistant submits a shipping label. The operator clicks Stop. Before offering to print again, look up the **same job ID** with a fresh signal. A client can stop waiting after the service has already acted.
+
+Install [Node.js](https://nodejs.org/en/download) 22 or newer. From the repository root, run the [local demo](abort-reconcile.mjs) and the tests. No packages, keys or environment settings are needed.
+
+```sh
+node abort-reconcile.mjs
+node --test examples.test.mjs
+```
+
+Each line shows the simulated case, the actual client error and the state the assistant can report for job `L7`.
+
+```text
+printed | AbortError | printed
+queued | AbortError | queued
+rejected | AbortError | rejected
+wrong-id | AbortError | unknown
+unavailable | AbortError | unknown
+```
+
+![One POST and one GET per trial. The L7 receipt can say printed, queued or rejected. A printed receipt for L8 and HTTP 503 both leave L7 unknown.](abort-flow.svg)
+
+In each run, a fresh HTTP server on `127.0.0.1` records the fixture and triggers the Stop click before replying to the POST. This ordering makes the race reproducible without a sleep. The client makes one GET with its own timeout. Reusing the [aborted signal](https://nodejs.org/docs/latest-v22.x/api/globals.html#class-abortcontroller) would cancel the lookup too.
+
+Try changing the ID in the `wrong-id` fixture from `L8` to `L7`. The fourth line now reports `printed` and the test expecting `unknown` fails. Restore `L8` and rerun the tests. A successful lookup can still describe the wrong job.
+
+In this simulation only a matching `printed` receipt confirms completion. Wait for a queued job, review a rejection, and keep an unknown outcome open for investigation. For real hardware, check whether the service can confirm physical output. Persist the job ID before dispatch, authorize status reads per account and deduplicate writes on the server. [Stopping an AI stream](https://ai-sdk.dev/docs/advanced/stopping-streams) and [retrying an HTTP write](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) are separate decisions.
+
+The HTTP exchange is real and local. The printer and its receipts are simulated. This example sends no model requests and measures no cancellation fees. Compare it with [a voice command that the controller accepts while the lamp stays on](https://api.nituan.cc/articles/en-voice-action-proof?utm_source=github&utm_medium=code&utm_campaign=abort-reconcile&utm_content=en-20261222).
 
 ## When does a 1K draft cost more than going straight to 4K?
 
@@ -80,11 +111,11 @@ An equal list cannot tell whether the right field appears in the right sentence.
 
 [Check the missing-date example and reject malformed fields before import](https://api.nituan.cc/articles/en-placeholder-check?utm_source=github&utm_medium=code&utm_campaign=placeholder-count&utm_content=en-20261218)
 
-Run `node --test examples.test.mjs` for offline checks of the two standalone scripts. The tests use simulated API responses and never need a key.
+Run `node --test examples.test.mjs` for offline checks of all three standalone scripts. The tests use simulated API responses and never need a key.
 
 Examples and illustrations by Nituan AI, prepared with AI assistance.
 
 ## License
 
 The example and test code (`*.mjs`) is available under the [MIT License](LICENSE).
-The images (`selection.jpg` and `access.webp`) and Nituan AI branding are excluded from that license. Nituan AI reserves all rights in those assets. No trademark rights are granted.
+The images (`selection.jpg`, `access.webp` and `abort-flow.svg`) and Nituan AI branding are excluded from that license. Nituan AI reserves all rights in those assets. No trademark rights are granted.
