@@ -2,6 +2,35 @@
 
 Reconcile an interrupted tool call, check model access, compare image budgets, trace chat history and catch missing translation fields. The examples use Node.js 22 or newer with no packages to install.
 
+## How do I poll a video task without creating duplicates?
+
+Submit a video task once, persist its task ID, and use a bounded status poll. The example keeps failed, cancelled and timeout states visible instead of pretending they completed. The same idempotency key is sent on a retry so a client can reconcile the original task without issuing a second write.
+
+The default run is entirely offline and uses Python 3.10 or newer:
+
+```sh
+python3 video_task_reconcile.py
+python3 -m unittest -v test_video_task_reconcile.py
+```
+
+Expected output:
+
+```text
+first submit | video-fixture-1 | queued
+same key   | video-fixture-1 | duplicate write avoided by fixture
+terminal   | video-fixture-1 | completed
+```
+
+![A client submits one video task with an idempotency key, saves the task ID, polls queued and processing states, and accepts completed or failed as terminal.](video-task-flow.svg)
+
+The fixture uses the public video route and model example shown in the [Nituan video API guide](https://api.nituan.cc/model-guide/video-api). It does not contact an API, upload a prompt or create a video. The prompt and MiniMax-H3 model in the fixture are examples only. A real request is different:
+
+```sh
+NITUAN_API_KEY='read-from-your-secret-manager' python3 video_task_reconcile.py --live --model MiniMax-H3
+```
+
+The live flag sends POST /v1/videos, then polls GET /v1/videos/{task_id}. It can consume paid quota. Do not use it in CI, and do not print the key or raw provider response. For a related terminal-state exercise, see [the English stream-final-state tutorial](https://api.nituan.cc/articles/en-stream-finish?utm_source=github&utm_medium=code&utm_campaign=video-task-reconcile&utm_content=en-20261224).
+
 ## Did the shipping label print after AbortError?
 
 An AI assistant submits a shipping label. The operator clicks Stop. Before offering to print again, look up the **same job ID** with a fresh signal. A client can stop waiting after the service has already acted.

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Idempotent video task submission and terminal-state polling</title>
+  <desc id="desc">A client submits one video task with an idempotency key, receives a task ID, polls queued and processing states, and accepts completed or failed as terminal. Repeating the same key reuses the task ID.</desc>
+  <rect width="1200" height="680" fill="#f5f7f2"/>
+  <style>
+    .title{font:700 34px system-ui,sans-serif;fill:#12343b}.label{font:600 21px system-ui,sans-serif;fill:#12343b}.small{font:500 18px system-ui,sans-serif;fill:#48636a}.box{stroke:#12343b;stroke-width:3;rx:16}.arrow{stroke:#167363;stroke-width:4;fill:none;marker-end:url(#arrow)}
+  </style>
+  <defs><marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#167363"/></marker></defs>
+  <text x="60" y="70" class="title">One video task, one task ID, one terminal decision</text>
+  <rect x="60" y="150" width="250" height="145" class="box" fill="#c9eadb"/>
+  <text x="185" y="195" class="label" text-anchor="middle">POST /v1/videos</text>
+  <text x="185" y="235" class="small" text-anchor="middle">same Idempotency-Key</text>
+  <text x="185" y="266" class="small" text-anchor="middle">prompt + model</text>
+  <path d="M310 220H420" class="arrow"/>
+  <rect x="420" y="150" width="250" height="145" class="box" fill="#d8e8f8"/>
+  <text x="545" y="195" class="label" text-anchor="middle">task_id</text>
+  <text x="545" y="235" class="small" text-anchor="middle">video-fixture-1</text>
+  <text x="545" y="266" class="small" text-anchor="middle">save before polling</text>
+  <path d="M670 220H780" class="arrow"/>
+  <rect x="780" y="120" width="330" height="205" class="box" fill="#fff2c9"/>
+  <text x="945" y="162" class="label" text-anchor="middle">GET /v1/videos/{id}</text>
+  <text x="945" y="205" class="small" text-anchor="middle">queued → processing</text>
+  <text x="945" y="242" class="small" text-anchor="middle">bounded backoff</text>
+  <text x="945" y="279" class="small" text-anchor="middle">no second POST</text>
+  <path d="M945 325V405" class="arrow"/>
+  <rect x="250" y="430" width="290" height="130" class="box" fill="#c9eadb"/>
+  <text x="395" y="478" class="label" text-anchor="middle">completed</text>
+  <text x="395" y="520" class="small" text-anchor="middle">accept output URL</text>
+  <rect x="650" y="430" width="290" height="130" class="box" fill="#ffd9c6"/>
+  <text x="795" y="478" class="label" text-anchor="middle">failed / cancelled</text>
+  <text x="795" y="520" class="small" text-anchor="middle">keep diagnostic state</text>
+  <path d="M780 495H540" class="arrow"/>
+  <text x="60" y="630" class="small">Offline fixture only. Real mode may create a billable task and must be run deliberately.</text>
+</svg>
